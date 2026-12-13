@@ -9180,6 +9180,7 @@ function loadQuestion() {
   const fb = $('feedback');
   fb.className = 'execution-feedback-bar';
   fb.style.display = 'none';
+  fb.innerHTML = '';
 
   const nb = $('next-btn');
   nb.disabled = true;
@@ -9267,11 +9268,12 @@ function selectAnswer(chosen, correct, explain, tag, qText, shuffleIdx, origOpts
     if (combo >= 2) msg += ' 🔥 (Combo x' + combo + ')';
 
     fb.className = 'execution-feedback-bar correct-fb show';
+    fb.style.display = 'block';
     fb.innerHTML =
       '<div style="font-weight:800;font-size:15px;color:#10b981;margin-bottom:6px;">' + msg + '</div>' +
       (explain ? (
-        '<div style="margin-top:6px;font-size:13px;font-weight:400;color:#a8f0d8;line-height:1.55;background:rgba(0,0,0,0.2);padding:8px 12px;border-radius:6px;border-left:3px solid var(--n8n-emerald);">' +
-          '💡 <b>Giải thích:</b> ' + escHtml(explain) +
+        '<div style="margin-top:6px;font-size:13.5px;font-weight:400;color:#d1fae5;line-height:1.6;white-space:pre-line;background:rgba(0,0,0,0.22);padding:10px 14px;border-radius:8px;border-left:3px solid var(--n8n-emerald);">' +
+          '💡 <b>Giải thích:</b>\n' + escHtml(explain) +
         '</div>'
       ) : '');
   } else {
@@ -9343,6 +9345,7 @@ function applyPenalty(fb, streak, explain, correct, shuffleIdx, origOpts) {
   const correctText = (origOpts && shuffleIdx && correct !== undefined) ? origOpts[shuffleIdx[correct]] : '';
 
   fb.className = 'execution-feedback-bar wrong-fb show';
+  fb.style.display = 'block';
   fb.innerHTML =
     '<div style="font-weight:800;font-size:15px;color:#f43f5e;margin-bottom:6px;">' + msg + '</div>' +
     (correctText ? (
@@ -9351,8 +9354,8 @@ function applyPenalty(fb, streak, explain, correct, shuffleIdx, origOpts) {
       '</div>'
     ) : '') +
     (explain ? (
-      '<div style="font-size:13px;color:#f1f5f9;line-height:1.55;background:rgba(255,255,255,0.05);padding:8px 12px;border-radius:6px;border-left:3px solid var(--n8n-coral);">' +
-        '💡 <b>Giải thích ngắn gọn:</b> ' + escHtml(explain) +
+      '<div style="font-size:13.5px;color:#f1f5f9;line-height:1.6;white-space:pre-line;background:rgba(255,255,255,0.06);padding:10px 14px;border-radius:8px;border-left:3px solid var(--n8n-coral);">' +
+        '💡 <b>Giải thích:</b>\n' + escHtml(explain) +
       '</div>'
     ) : '');
 }
@@ -9409,6 +9412,7 @@ function timeOut(correct, explain, tag, qText, shuffleIdx, origOpts) {
   }
 
   fb.className = 'execution-feedback-bar wrong-fb show';
+  fb.style.display = 'block';
   fb.innerHTML =
     '<div style="font-weight:800;font-size:15px;color:#f43f5e;margin-bottom:6px;">' + msg + '</div>' +
     (correctText ? (
@@ -9417,8 +9421,8 @@ function timeOut(correct, explain, tag, qText, shuffleIdx, origOpts) {
       '</div>'
     ) : '') +
     (explain ? (
-      '<div style="font-size:13px;color:#f1f5f9;line-height:1.55;background:rgba(255,255,255,0.05);padding:8px 12px;border-radius:6px;border-left:3px solid var(--n8n-coral);">' +
-        '💡 <b>Giải thích ngắn gọn:</b> ' + escHtml(explain) +
+      '<div style="font-size:13.5px;color:#f1f5f9;line-height:1.6;white-space:pre-line;background:rgba(255,255,255,0.06);padding:10px 14px;border-radius:8px;border-left:3px solid var(--n8n-coral);">' +
+        '💡 <b>Giải thích:</b>\n' + escHtml(explain) +
       '</div>'
     ) : '');
 
@@ -9620,7 +9624,7 @@ function buildReview() {
       '<div style="font-size:15px;font-weight:600;margin-bottom:10px;line-height:1.55;">' + escHtml(item.q) + '</div>' +
       '<div style="font-size:13.5px;margin-bottom:5px;">Bạn chọn: <span style="font-weight:700;">' + chosenText + '</span></div>' +
       '<div style="font-size:13.5px;margin-bottom:8px;">Đáp án đúng: <span style="font-weight:700;color:var(--n8n-emerald);">' + keys[item.correct] + '. ' + escHtml(item.opts[item.correct]) + '</span></div>' +
-      '<div style="font-size:13px;color:#e2e8f0;background:rgba(255,255,255,0.05);padding:10px 12px;border-radius:6px;border-left:3px solid ' + (item.isCorrect ? 'var(--n8n-emerald)' : 'var(--n8n-coral)') + ';margin-top:8px;">💡 <b>Giải thích:</b> ' + escHtml(item.explain || 'Kiến thức cốt lõi môn Chủ nghĩa xã hội khoa học') + '</div>';
+      '<div style="font-size:13px;color:#e2e8f0;line-height:1.6;white-space:pre-line;background:rgba(255,255,255,0.05);padding:10px 12px;border-radius:6px;border-left:3px solid ' + (item.isCorrect ? 'var(--n8n-emerald)' : 'var(--n8n-coral)') + ';margin-top:8px;">💡 <b>Giải thích:</b>\n' + escHtml(item.explain || 'Kiến thức cốt lõi môn Chủ nghĩa xã hội khoa học') + '</div>';
     container.appendChild(div);
   });
 }
@@ -9792,6 +9796,7 @@ function closeAnticheat() {
   }
 
   fb.className = 'execution-feedback-bar wrong-fb show';
+  fb.style.display = 'block';
   fb.innerHTML = msg;
   updateComboDisplay();
 
