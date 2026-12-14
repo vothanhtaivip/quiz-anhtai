@@ -666,6 +666,90 @@ h1.workflow-heading span {
   color: #fda4af;
 }
 
+/* Chapter Selector */
+.chapter-selector-box {
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+}
+.chapter-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.chapter-summary-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--n8n-cyan);
+  font-weight: 700;
+}
+.chapter-action-btns {
+  display: flex;
+  gap: 6px;
+}
+.chapter-mini-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-main);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .15s ease;
+}
+.chapter-mini-btn:hover {
+  border-color: var(--n8n-coral);
+  color: #fff;
+}
+.chapter-chips-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  max-height: 210px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.chapter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: all .15s ease;
+  text-align: left;
+  font-family: 'Be Vietnam Pro', sans-serif;
+}
+.chapter-chip:hover {
+  border-color: rgba(255, 109, 90, 0.45);
+  color: #fff;
+}
+.chapter-chip.active {
+  background: rgba(255, 109, 90, 0.14);
+  border-color: var(--n8n-coral);
+  color: #fff;
+  box-shadow: 0 0 10px rgba(255, 109, 90, 0.16);
+}
+.chapter-chip-count {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.28);
+  color: var(--n8n-amber);
+  font-weight: 700;
+}
+
 /* ============================================================
    RESULT DASHBOARD (Clean 5.2 - NO RETRY CLUTTER, NO PINS)
    ============================================================ */
@@ -1271,6 +1355,24 @@ h1.workflow-heading span {
           <input class="n8n-input" id="pass-input" type="password"
             placeholder="Nhập mật khẩu phòng thi..." maxlength="50" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" style="padding-right: 48px;">
           <button type="button" class="pass-visibility-toggle" onclick="togglePassView()" title="Hiện/Ẩn mật khẩu">👁️</button>
+        </div>
+      </div>
+
+      <!-- Chapter / Topic Filter -->
+      <div class="input-block-5" id="chapter-filter-group">
+        <label class="input-label-5">
+          <span>📚 Chọn Chương / Phần Làm Bài</span>
+          <span class="param-type" style="color:var(--n8n-cyan);">chọn 1 hoặc nhiều</span>
+        </label>
+        <div class="chapter-selector-box">
+          <div class="chapter-toolbar">
+            <span class="chapter-summary-badge" id="chapter-summary-badge">Đã chọn: tất cả</span>
+            <div class="chapter-action-btns">
+              <button type="button" class="chapter-mini-btn" onclick="selectAllChapters()">✓ Chọn tất cả</button>
+              <button type="button" class="chapter-mini-btn" onclick="clearAllChapters()">✕ Bỏ chọn</button>
+            </div>
+          </div>
+          <div class="chapter-chips-grid" id="chapter-chips-grid"></div>
         </div>
       </div>
 
@@ -8918,6 +9020,123 @@ function closeLimitModal() {
 }
 
 /* ============================================================
+   CHAPTER FILTER & START SCREEN LABELS
+   ============================================================ */
+let SELECTED_CHAPTERS = null; // null = chưa khởi tạo (mặc định chọn tất cả)
+
+function getAllChapterStats() {
+  const map = new Map();
+  ALL_QUESTIONS.forEach(q => {
+    const t = (q.tag || 'Chủ nghĩa xã hội khoa học').trim();
+    map.set(t, (map.get(t) || 0) + 1);
+  });
+  return Array.from(map.entries()).map(([tag, count]) => ({ tag, count }));
+}
+
+function syncSelectedChaptersWithBank() {
+  const stats = getAllChapterStats();
+  const validTags = new Set(stats.map(s => s.tag));
+  if (SELECTED_CHAPTERS === null) {
+    SELECTED_CHAPTERS = new Set(validTags);
+    return stats;
+  }
+  // Giữ lại các chương còn tồn tại trong ngân hàng
+  SELECTED_CHAPTERS = new Set([...SELECTED_CHAPTERS].filter(t => validTags.has(t)));
+  return stats;
+}
+
+function getFilteredQuestions() {
+  syncSelectedChaptersWithBank();
+  return ALL_QUESTIONS.filter(q => SELECTED_CHAPTERS.has((q.tag || 'Chủ nghĩa xã hội khoa học').trim()));
+}
+
+function renderChapterSelector() {
+  const grid = $('chapter-chips-grid');
+  const badge = $('chapter-summary-badge');
+  if (!grid) return;
+  const stats = syncSelectedChaptersWithBank();
+  grid.innerHTML = '';
+
+  let selectedQCount = 0;
+  stats.forEach(({ tag, count }) => {
+    const isActive = SELECTED_CHAPTERS.has(tag);
+    if (isActive) selectedQCount += count;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chapter-chip' + (isActive ? ' active' : '');
+    btn.innerHTML =
+      '<span>' + (isActive ? '✓ ' : '') + escHtml(tag) + '</span>' +
+      '<span class="chapter-chip-count">' + count + '</span>';
+    btn.onclick = () => toggleChapter(tag);
+    grid.appendChild(btn);
+  });
+
+  if (badge) {
+    badge.textContent = 'Đã chọn: ' + SELECTED_CHAPTERS.size + '/' + stats.length + ' phần · ' + selectedQCount + ' câu';
+  }
+}
+
+function toggleChapter(tag) {
+  playSound('click');
+  triggerHaptic('tap');
+  syncSelectedChaptersWithBank();
+  if (SELECTED_CHAPTERS.has(tag)) {
+    SELECTED_CHAPTERS.delete(tag);
+  } else {
+    SELECTED_CHAPTERS.add(tag);
+  }
+  updateStartScreenLabels();
+}
+
+function selectAllChapters() {
+  playSound('click');
+  triggerHaptic('tap');
+  const stats = getAllChapterStats();
+  SELECTED_CHAPTERS = new Set(stats.map(s => s.tag));
+  updateStartScreenLabels();
+}
+
+function clearAllChapters() {
+  playSound('click');
+  triggerHaptic('tap');
+  SELECTED_CHAPTERS = new Set();
+  updateStartScreenLabels();
+}
+
+function updateStartScreenLabels() {
+  renderChapterSelector();
+  const stats = getAllChapterStats();
+  const pool = getFilteredQuestions();
+  const totalPool = pool.length;
+  const isAllSelected = SELECTED_CHAPTERS && SELECTED_CHAPTERS.size === stats.length;
+
+  const stdCfgQ = Math.max(1, QUESTIONS_PER_GAME || 45);
+  const stdCfgMin = Math.max(1, Math.round(PART1_LIMIT_MS / 60000));
+  const minPerQ = stdCfgMin / stdCfgQ;
+
+  const stdCount = Math.min(stdCfgQ, totalPool);
+  const stdMin = totalPool > 0 ? Math.max(1, Math.round(stdCount * minPerQ)) : 0;
+  const fullCount = totalPool;
+  const fullMin = totalPool > 0 ? Math.max(1, Math.round(fullCount * minPerQ)) : 0;
+
+  const btnStart = $('btn-start');
+  const btnFull = $('btn-start-full');
+  if (btnStart) {
+    btnStart.innerHTML = '<span>🎯 THI CHUẨN (' + stdCount + ' CÂU // ' + stdMin + ' PHÚT)</span>';
+  }
+  if (btnFull) {
+    const labelPrefix = isAllSelected ? '🔥 THI FULL TOÀN BỘ ĐỀ' : '🔥 LÀM FULL CHƯƠNG ĐÃ CHỌN';
+    btnFull.innerHTML = '<span>' + labelPrefix + ' (' + fullCount + ' CÂU // ' + fullMin + ' PHÚT)</span>';
+  }
+
+  if ($('rule-q-count')) $('rule-q-count').textContent = stdCount;
+  if ($('rule-p1-time')) $('rule-p1-time').textContent = stdMin;
+  if ($('rule-full-q')) $('rule-full-q').textContent = fullCount;
+  if ($('rule-full-time')) $('rule-full-time').textContent = fullMin;
+}
+
+/* ============================================================
    INITIALIZATION & SECRET ADMIN ACCESS
    ============================================================ */
 function cleanupPhantomSubmissions() {
@@ -9105,6 +9324,12 @@ function startQuiz(isFullMode = false) {
     return;
   }
 
+  const filteredPool = getFilteredQuestions();
+  if (filteredPool.length === 0) {
+    errEl.textContent = '⚠️ Vui lòng chọn ít nhất 1 chương/phần để làm bài!';
+    return;
+  }
+
   errEl.textContent = '';
   currentStudentId = sid;
   currentStudentFullname = sname;
@@ -9112,20 +9337,21 @@ function startQuiz(isFullMode = false) {
 
   part1TimedOut = false;
 
+  const stdQ = Math.max(1, QUESTIONS_PER_GAME || 45);
+  const stdMin = Math.max(1, Math.round(PART1_LIMIT_MS / 60000));
   let qLimit;
   if (isCurrentQuizFull) {
-    qLimit = ALL_QUESTIONS.length;
-    const stdQ = Math.max(1, QUESTIONS_PER_GAME || 45);
-    const stdMin = Math.round(PART1_LIMIT_MS / 60000);
-    const fullMin = Math.round(qLimit * (stdMin / stdQ));
+    qLimit = filteredPool.length;
+    const fullMin = Math.max(1, Math.round(qLimit * (stdMin / stdQ)));
     activePart1LimitMs = fullMin * 60 * 1000;
   } else {
-    qLimit = Math.min(QUESTIONS_PER_GAME, ALL_QUESTIONS.length);
-    activePart1LimitMs = PART1_LIMIT_MS;
+    qLimit = Math.min(QUESTIONS_PER_GAME, filteredPool.length);
+    const scaledMin = Math.max(1, Math.round(qLimit * (stdMin / stdQ)));
+    activePart1LimitMs = scaledMin * 60 * 1000;
   }
 
   startPart1Clock();
-  questions = shuffle(ALL_QUESTIONS).slice(0, qLimit);
+  questions = shuffle(filteredPool).slice(0, qLimit);
   totalOriginalQuestions = qLimit;
   sessionWrongQuestions = [];
   isRetryingWrong = false;
