@@ -1656,15 +1656,40 @@ body::before {
     }
   }
 
+  function shuffleQuestionOptions(q) {
+    if (q.type !== 'mcq' && q.type !== 'reading') return { ...q };
+    const indexed = q.options.map((text, idx) => ({ text, isCorrect: idx === q.answer }));
+    const mixed = shuffle(indexed);
+    return {
+      ...q,
+      options: mixed.map(item => item.text),
+      answer: mixed.findIndex(item => item.isCorrect)
+    };
+  }
+
+  function prepareExamSession(exam) {
+    const mcqs = shuffle(exam.questions.filter(q => q.type === 'mcq').map(shuffleQuestionOptions));
+    const orders = shuffle(exam.questions.filter(q => q.type === 'order').map(q => ({ ...q })));
+    const readings = exam.questions.filter(q => q.type === 'reading').map(shuffleQuestionOptions);
+    return {
+      ...exam,
+      questions: [...mcqs, ...orders, ...readings].map((q, idx) => ({
+        ...q,
+        id: idx + 1
+      }))
+    };
+  }
+
   function startExam(exam) {
-    state.currentExam = exam;
+    const prepared = prepareExamSession(exam);
+    state.currentExam = prepared;
     state.answers = {};
     state.checked = {};
     state.bankPools = {};
     state.submitted = false;
     state.showVi = false;
 
-    exam.questions.forEach(q => {
+    prepared.questions.forEach(q => {
       if (q.type === 'order') {
         state.answers[q.id] = [];
         state.bankPools[q.id] = shuffleDifferent(q.chunks);
@@ -1672,15 +1697,15 @@ body::before {
     });
 
     // Pick first non-empty section
-    const hasMcq = exam.questions.some(q => q.type === 'mcq');
-    const hasOrder = exam.questions.some(q => q.type === 'order');
+    const hasMcq = prepared.questions.some(q => q.type === 'mcq');
+    const hasOrder = prepared.questions.some(q => q.type === 'order');
     state.activeSec = hasMcq ? 'mcq' : (hasOrder ? 'order' : 'reading');
 
     $('dashboardView').classList.add('hidden');
     $('examView').classList.remove('hidden');
     $('resultModal').classList.add('hidden');
 
-    $('activeExamTitle').textContent = `${exam.badge} — ${exam.title}`;
+    $('activeExamTitle').textContent = `${prepared.badge} — ${prepared.title}`;
     $('activeModeChip').textContent = state.mode === 'exam' ? '⏱️ Thi thử 30 phút' : '⚡ Luyện tập';
     $('submitExamBtn').classList.remove('hidden');
     $('toggleViBtn').textContent = '🇻🇳 Dịch TV';
