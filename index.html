@@ -1860,7 +1860,6 @@ body::before {
         <span class="q-num">Câu ${q.id}</span>
         <span class="q-tag order">🧩 Ghép câu${q.unit ? ' • ' + q.unit : ''} • Kéo thả / Chạm</span>
       </div>
-      <div class="order-hint">💡 <strong>Nghĩa tiếng Việt:</strong> ${q.hint}</div>
 
       <div class="order-zone-label">
         <span>Khung ghép câu của bạn (${placed.length}/${q.chunks.length} mảnh)</span>
@@ -1885,7 +1884,8 @@ body::before {
       ` : `
         <div class="explanation-box ${correct ? '' : 'wrong-exp'}">
           <div class="ans-line">${correct ? '✅ Tuyệt vời! Bạn ghép câu hoàn toàn chính xác.' : `❌ Chưa chính xác — Câu đúng: "${q.chunks.join(' ')}"`}</div>
-          <div>${q.explanation}</div>
+          ${q.hint ? `<div class="trans-line"><strong>🇻🇳 Dịch nghĩa:</strong> ${q.hint}</div>` : ''}
+          <div><strong>💡 Giải thích:</strong> ${q.explanation}</div>
         </div>
       `}
     `;
