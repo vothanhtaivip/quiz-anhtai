@@ -1224,7 +1224,7 @@ body::before {
         <div class="hero-stats">
           <div class="stat-box">
             <div class="num">6</div>
-            <div class="lbl">Bộ đề Unit 1–6</div>
+            <div class="lbl">Đề tổng ôn U1–6</div>
           </div>
           <div class="stat-box">
             <div class="num">180</div>
@@ -1397,8 +1397,73 @@ body::before {
 (function () {
   'use strict';
 
-  const EXAMS = [...(window.ENGLISH_EXAMS_PART1 || []), ...(window.ENGLISH_EXAMS_PART2 || [])];
-  const STORAGE_KEY = 'quizanhtai_english_scores_v1';
+  const RAW_UNITS = [...(window.ENGLISH_EXAMS_PART1 || []), ...(window.ENGLISH_EXAMS_PART2 || [])];
+  const READING_META = [
+    { title: 'Đề Tổng Ôn Số 01', sub: 'Trộn đều Từ vựng & Ngữ pháp Unit 1–6 • Reading: Eva, Meera & Arianna', readingTag: 'Reading: Audio 1.1 & 1.2', accent: '#ff6d5a', icon: '🔥' },
+    { title: 'Đề Tổng Ôn Số 02', sub: 'Trộn đều Từ vựng & Ngữ pháp Unit 1–6 • Reading: Gina & Nora', readingTag: 'Reading: Audio 2.1 & 2.4', accent: '#8b5cf6', icon: '⚡' },
+    { title: 'Đề Tổng Ôn Số 03', sub: 'Trộn đều Từ vựng & Ngữ pháp Unit 1–6 • Reading: Moshi Moshi Sushi', readingTag: 'Reading: Audio 3.3', accent: '#f59e0b', icon: '🎯' },
+    { title: 'Đề Tổng Ôn Số 04', sub: 'Trộn đều Từ vựng & Ngữ pháp Unit 1–6 • Reading: Goals & Motivation', readingTag: 'Reading: Audio 4.1 & 4.5', accent: '#10b981', icon: '🚀' },
+    { title: 'Đề Tổng Ôn Số 05', sub: 'Trộn đều Từ vựng & Ngữ pháp Unit 1–6 • Reading: Unusual Stays & Colombia', readingTag: 'Reading: Audio 5.1 & 5.5', accent: '#06b6d4', icon: '💎' },
+    { title: 'Đề Tổng Ôn Số 06', sub: 'Trộn đều Từ vựng & Ngữ pháp Unit 1–6 • Reading: Andes Peru & Swallows', readingTag: 'Reading: Audio 6.1 & 6.4', accent: '#ec4899', icon: '🏆' }
+  ];
+
+  // Build 6 balanced comprehensive exams (each covers all Units 1-6, zero duplicate questions across the 6 exams)
+  function buildComprehensiveExams(units) {
+    const vocabBuckets = Array.from({ length: 6 }, () => []);
+    const grammarBuckets = Array.from({ length: 6 }, () => []);
+    const orderBuckets = Array.from({ length: 6 }, () => []);
+
+    units.forEach((u, uIdx) => {
+      const unitLabel = `Unit ${uIdx + 1}`;
+      const vocabs = u.questions.filter(q => q.section === 'vocab').map(q => ({ ...q, unit: unitLabel }));
+      const grammars = u.questions.filter(q => q.section === 'grammar').map(q => ({ ...q, unit: unitLabel }));
+      const orders = u.questions.filter(q => q.type === 'order').map(q => ({ ...q, unit: unitLabel }));
+
+      // First 6 vocab & grammar: 1 per exam (all 6 exams cover all 6 units)
+      for (let e = 0; e < 6; e++) {
+        if (vocabs[e]) vocabBuckets[e].push(vocabs[e]);
+        if (grammars[e]) grammarBuckets[e].push(grammars[e]);
+        if (orders[e]) orderBuckets[e].push(orders[e]);
+      }
+      // Remaining 3 vocab & grammar per unit: distributed evenly across 3 different exams
+      for (let k = 0; k < 3; k++) {
+        const targetExam = (uIdx + k) % 6;
+        if (vocabs[6 + k]) vocabBuckets[targetExam].push(vocabs[6 + k]);
+        if (grammars[6 + k]) grammarBuckets[targetExam].push(grammars[6 + k]);
+      }
+    });
+
+    return units.map((u, eIdx) => {
+      const meta = READING_META[eIdx];
+      // Interleave vocab and grammar for natural mixed-exam flow
+      const mixedMcq = [];
+      for (let i = 0; i < 9; i++) {
+        if (vocabBuckets[eIdx][i]) mixedMcq.push(vocabBuckets[eIdx][i]);
+        if (grammarBuckets[eIdx][i]) mixedMcq.push(grammarBuckets[eIdx][i]);
+      }
+      const readings = u.questions.filter(q => q.type === 'reading').map(q => ({ ...q, unit: `Unit ${eIdx + 1}` }));
+      const allQs = [...mixedMcq, ...orderBuckets[eIdx], ...readings].map((q, idx) => ({
+        ...q,
+        id: idx + 1
+      }));
+
+      return {
+        id: `tong-on-${eIdx + 1}`,
+        number: eIdx + 1,
+        badge: `ĐỀ TỔNG ÔN 0${eIdx + 1} • U1–6`,
+        title: meta.title,
+        subtitle: meta.sub,
+        accent: meta.accent,
+        icon: meta.icon,
+        topics: ['New Words U1–6', 'Ngữ pháp & Các thì U1–6', 'Ghép câu 6 Unit', meta.readingTag],
+        reading: u.reading,
+        questions: allQs
+      };
+    });
+  }
+
+  const EXAMS = buildComprehensiveExams(RAW_UNITS);
+  const STORAGE_KEY = 'quizanhtai_english_scores_v2';
   const LETTERS = ['A', 'B', 'C', 'D'];
 
   const state = {
@@ -1690,8 +1755,9 @@ body::before {
     if (revealed) card.classList.add(correct ? 'is-correct' : 'is-wrong');
 
     let tagHtml = '';
-    if (q.section === 'vocab') tagHtml = '<span class="q-tag vocab">📘 New Words</span>';
-    else if (q.section === 'grammar') tagHtml = '<span class="q-tag grammar">📐 Grammar</span>';
+    const unitSuffix = q.unit ? ` • ${q.unit}` : '';
+    if (q.section === 'vocab') tagHtml = `<span class="q-tag vocab">📘 New Words${unitSuffix}</span>`;
+    else if (q.section === 'grammar') tagHtml = `<span class="q-tag grammar">📐 Grammar${unitSuffix}</span>`;
     else if (q.section === 'reading') tagHtml = `<span class="q-tag reading">📖 Reading ${q.passageRef ? '• ' + q.passageRef : ''}</span>`;
 
     card.innerHTML = `
@@ -1757,7 +1823,7 @@ body::before {
     card.innerHTML = `
       <div class="q-meta">
         <span class="q-num">Câu ${q.id}</span>
-        <span class="q-tag order">🧩 Ghép câu • Kéo thả hoặc Chạm</span>
+        <span class="q-tag order">🧩 Ghép câu${q.unit ? ' • ' + q.unit : ''} • Kéo thả / Chạm</span>
       </div>
       <div class="order-hint">💡 <strong>Nghĩa tiếng Việt:</strong> ${q.hint}</div>
 
